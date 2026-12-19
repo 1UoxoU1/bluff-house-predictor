@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>BLUFF HOUSE | KK ANALYZER</title>
+<style>
+:root{--bg:#090909;--panel:#151515;--gold:#d6b56d;--muted:#aaa}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#17130b,#080808 38%);color:#f4f0e7;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;padding:20px 15px 40px}
+main{max-width:650px;margin:auto}.brand{text-align:center;color:var(--gold);letter-spacing:.18em;font-size:12px;margin:8px 0}
+h1{text-align:center;font-size:24px;letter-spacing:.08em;margin:8px 0 4px}.sub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:22px}
+.panel{background:var(--panel);border:1px solid #4d4028;border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 8px 28px #0008}
+h2{font-size:15px;color:var(--gold);margin:0 0 14px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button,select{font:inherit;border-radius:12px;border:1px solid #6e5a32;padding:14px;background:#211d15;color:#fff}
+button{cursor:pointer}.choice{font-weight:700;font-size:20px;min-height:64px}.choice.active{background:var(--gold);color:#111;border-color:#f1d48e}
+.small{font-size:13px;padding:10px}.primary{width:100%;background:var(--gold);color:#111;font-weight:800;margin-top:12px}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#0d0d0d;border-radius:12px;padding:12px}.metric b{display:block;font-size:23px;color:var(--gold);margin-top:4px}.metric span{font-size:11px;color:var(--muted)}
+.pred{font-size:21px;font-weight:800;color:var(--gold);margin:8px 0}.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.item{display:flex;justify-content:space-between;border-bottom:1px solid #333;padding:9px 0;font-size:13px}
+.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}
+footer{text-align:center;color:#777;font-size:11px;margin-top:24px}
+</style>
+</head>
+<body><main>
+<div class="brand">♛ BLUFF HOUSE ♛</div><h1>KK ANALYZER</h1><div class="sub">RECORD · REVIEW · PREDICT</div>
+<section class="panel">
+<h2>今回のBET側</h2><div class="row"><button class="choice" id="betK" onclick="bet='K';paint()">KING</button><button class="choice" id="betS" onclick="bet='S';paint()">SHARK</button></div>
+<h2 style="margin-top:18px">実際の勝者</h2><div class="row"><button class="choice" id="winK" onclick="winner='K';paint()">KING</button><button class="choice" id="winS" onclick="winner='S';paint()">SHARK</button></div>
+<button class="primary" onclick="record()">結果を記録する</button><div class="muted" style="margin-top:9px">BET側と実際の勝者を選んで記録。過去データに追加されます。</div>
+</section>
+<section class="panel"><h2>予測参考値</h2><div class="pred" id="prediction">記録を始めると表示</div><div class="muted" id="predDetail">過去の集計傾向を参考表示します。勝敗を保証する予測ではありません。</div></section>
+<section class="panel"><h2>蓄積データ分析</h2><div class="metrics">
+<div class="metric"><span>初期蓄積データ</span><b>100件</b></div>
+<div class="metric"><span>追加記録</span><b id="added">0件</b></div>
+<div class="metric"><span>初期・非BET側勝率</span><b>52%</b></div>
+<div class="metric"><span>追加分・非BET側勝率</span><b id="newRate">—</b></div>
+<div class="metric"><span>直近20件・追加分</span><b id="recentRate">—</b></div>
+<div class="metric"><span>追加分の予測検証</span><b id="hitRate">—</b></div>
+</div><div class="muted" style="margin-top:12px">初期100件の内訳：KING BET時は非BET側33/61、SHARK BET時は19/39。重複する40件は二重計上していません。初期100件の全履歴は未搭載のため、直近分析・予測検証はこの端末で追加した記録を対象にします。</div></section>
+<section class="panel"><h2>記録履歴</h2><div id="history" class="muted">まだ追加記録はありません。</div><div class="actions"><button class="small" onclick="undo()">1件取り消し</button><button class="small" onclick="downloadCSV()">CSV保存</button><button class="small" onclick="resetData()">追加記録を消去</button></div></section>
+<footer>データはこのブラウザ内に保存されます。Safariの履歴・Webサイトデータ削除で消える場合があります。<br>参考スコアは統計的な確率保証ではありません。</footer>
+</main>
+<script>
+let bet=null,winner=null;
+let rows=[];try{rows=JSON.parse(localStorage.getItem('bh_kk_rows')||'[]')}catch(e){}
+let predictions=[];try{predictions=JSON.parse(localStorage.getItem('bh_kk_preds')||'[]')}catch(e){}
+function save(){localStorage.setItem('bh_kk_rows',JSON.stringify(rows));localStorage.setItem('bh_kk_preds',JSON.stringify(predictions))}
+function paint(){[['betK',bet==='K'],['betS',bet==='S'],['winK',winner==='K'],['winS',winner==='S']].forEach(([id,on])=>document.getElementById(id).classList.toggle('active',on));render()}
+function record(){if(!bet||!winner){alert('BET側と勝者の両方を選んでね');return}
+let p=calcPrediction();rows.push({bet,winner,at:new Date().toISOString(),pred:p.side});predictions.push({side:p.side,actual:winner});save();bet=winner=null;paint()}
+function calcPrediction(){let n=rows.length;let k=rows.filter(x=>x.winner==='K').length;let s=n-k;let last=rows.slice(-8);let lk=last.filter(x=>x.winner==='K').length;let ls=last.length-lk;
+let scoreK=50,scoreS=50;
+if(n){scoreK+=(k/n-.5)*30;scoreS+=(s/n-.5)*30}
+if(last.length){scoreK+=(lk/last.length-.5)*20;scoreS+=(ls/last.length-.5)*20}
+let side=scoreK>=scoreS?'K':'S';let confidence=Math.max(scoreK,scoreS);
+return {side,confidence:Math.round(confidence)}}
+function render(){document.getElementById('added').textContent=rows.length+'件';
+let non=rows.filter(x=>x.winner!==x.bet).length;
+document.getElementById('newRate').textContent=rows.length?(non/rows.length*100).toFixed(1)+'%':'—';
+let recent=rows.slice(-20),rn=recent.filter(x=>x.winner!==x.bet).length;
+document.getElementById('recentRate').textContent=recent.length?(rn/recent.length*100).toFixed(1)+'%':'—';
+let hit=predictions.filter(x=>x.side===x.actual).length;
+document.getElementById('hitRate').textContent=predictions.length?(hit/predictions.length*100).toFixed(1)+'%':'—';
+let p=calcPrediction();document.getElementById('prediction').textContent=rows.length?(p.side==='K'?'参考傾向：KING':'参考傾向：SHARK')+'（スコア '+p.confidence+'）':'記録を始めると表示';
+document.getElementById('predDetail').textContent=rows.length?'追加記録の全体傾向と直近8件を使った簡易スコアです。初期100件の勝者別全履歴は未搭載です。':'過去100件では非BET側52%、BET側48%。差は小さく、強い優位性は確認できていません。';
+document.getElementById('history').innerHTML=rows.length?rows.slice().reverse().slice(0,30).map((x,i)=>`<div class="item"><span>${rows.length-i}. BET ${x.bet==='K'?'KING':'SHARK'} → 勝者 ${x.winner==='K'?'KING':'SHARK'}</span><span>${x.winner===x.bet?'BET側':'非BET側'}</span></div>`).join(''):'まだ追加記録はありません。'}
+function undo(){if(!rows.length)return;rows.pop();predictions.pop();save();render()}
+function resetData(){if(confirm('この端末の追加記録をすべて消去しますか？')){rows=[];predictions=[];save();render()}}
+function downloadCSV(){let csv='BET,Winner,Prediction,Date\n'+rows.map(x=>[x.bet,x.winner,x.pred,x.at].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='bluff-house-records.csv';a.click();URL.revokeObjectURL(a.href)}
+render();
+</script></body></html>
