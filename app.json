@@ -1,1 +1,23 @@
-
+{
+  "expo": {
+    "name": "BLUFF HOUSE Predictor",
+    "slug": "bluff-house-predictor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.bluffhouse.predictor"
+    },
+    "android": {
+      "package": "com.bluffhouse.predictor",
+      "adaptiveIcon": {
+        "backgroundColor": "#090909"
+      }
+    },
+    "plugins": [
+      "expo-status-bar"
+    ]
+  }
+}
